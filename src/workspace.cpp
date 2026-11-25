@@ -968,10 +968,24 @@ void Workspace::addWaylandWindow(Window *window)
         // XdgToplevelWindow::initialize(), and that move does not mark the
         // window as placed; using the active output here would override the
         // rule for floating windows.
-        const LogicalOutput *output = window->output() ? window->output() : activeOutput();
+        LogicalOutput *output = window->output() ? window->output() : activeOutput();
         const RectF area = clientArea(PlacementArea, window, output);
         if (const auto placement = m_placement->place(window, area)) {
             window->place(*placement);
+
+            // Placement can move the window to another output, e.g. "Under mouse"
+            // puts it under the cursor. The window still has the current desktop of
+            // the output it was created on, and sendToOutput() below can't correct
+            // that because it returns early when the move-resize output already
+            // matches. Only replace the constructor default so that a desktop from a
+            // window rule or XdgToplevelSessionData is preserved.
+            if (window->moveResizeOutput() != output) {
+                VirtualDesktop *desktop = VirtualDesktopManager::self()->currentDesktop(window->moveResizeOutput());
+                const QList<VirtualDesktop *> initialDesktops = {VirtualDesktopManager::self()->currentDesktop(output)};
+                if (window->desktops() == initialDesktops && !initialDesktops.contains(desktop)) {
+                    window->setDesktops({desktop});
+                }
+            }
         }
         // The placement policy can still pick a different output than the one
         // assigned by a Monitor rule (e.g. "Under mouse" places under the

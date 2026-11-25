@@ -13,6 +13,7 @@
 #include "core/output.h"
 #include "placement.h"
 #include "pointer_input.h"
+#include "virtualdesktops.h"
 #include "wayland_server.h"
 #include "window.h"
 #include "workspace.h"
@@ -37,6 +38,7 @@ private Q_SLOTS:
     void testPlaceMaximizedLeavesFullscreen();
     void testPlaceCentered();
     void testPlaceUnderMouse();
+    void testPlaceUnderMouseOutput();
     void testPlaceZeroCornered();
     void testPlaceRandom();
     void testFullscreen();
@@ -281,6 +283,34 @@ void TestPlacement::testPlaceUnderMouse()
     Window *window = Test::renderAndWaitForShown(surface.get(), QSize(100, 50), Qt::red);
     QVERIFY(window);
     QCOMPARE(window->frameGeometry(), RectF(150, 275, 100, 50));
+
+    shellSurface.reset();
+    QVERIFY(Test::waitForWindowClosed(window));
+}
+
+void TestPlacement::testPlaceUnderMouseOutput()
+{
+    // This test verifies that a new window opens on the output under the mouse,
+    // rather than on the active output, when the Under Mouse policy is used.
+
+    setPlacementPolicy(PlacementUnderMouse);
+
+    const auto outputs = workspace()->outputs();
+    QCOMPARE(outputs.count(), 2);
+
+    // Move the pointer to the second output.
+    KWin::input()->pointer()->warp(QPoint(1920, 512));
+    QCOMPARE(KWin::Cursors::self()->mouse()->pos(), QPoint(1920, 512));
+    // warp() also updates the active output, so put it back to make the two differ.
+    workspace()->setActiveOutput(QPoint(640, 512));
+    QCOMPARE(workspace()->activeOutput(), outputs[0]);
+
+    std::unique_ptr<KWayland::Client::Surface> surface(Test::createSurface());
+    std::unique_ptr<Test::XdgToplevel> shellSurface(Test::createXdgToplevelSurface(surface.get()));
+    Window *window = Test::renderAndWaitForShown(surface.get(), QSize(100, 50), Qt::red);
+    QVERIFY(window);
+    QCOMPARE(window->output(), outputs[1]);
+    QCOMPARE(window->desktops(), QList<VirtualDesktop *>{VirtualDesktopManager::self()->currentDesktop(outputs[1])});
 
     shellSurface.reset();
     QVERIFY(Test::waitForWindowClosed(window));

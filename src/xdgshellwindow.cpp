@@ -16,6 +16,7 @@
 #include "activities.h"
 #endif
 #include "core/pixelgrid.h"
+#include "cursor.h"
 #include "decorations/decorationbridge.h"
 #include "input.h"
 #include "killprompt.h"
@@ -1431,6 +1432,28 @@ void XdgToplevelWindow::initialize()
 {
     setupWindowRules();
 
+    // X11Window::manage() picks the initial output once the window has a size. A
+    // Wayland toplevel doesn't: it is created without a size and its first buffer
+    // arrives only after the initial configure. Choose the output here so that the
+    // configure bounds and the tiling layer (which places the window on
+    // window->output()) follow the policy; the exact position is applied at map time.
+    // A forced per-window Placement rule takes precedence, as in Placement::place().
+    // Transients stay on the focused output so dialogs don't jump away from their
+    // parent.
+    PlacementPolicy placementPolicy = rules()->checkPlacement(PlacementDefault);
+    if (placementPolicy == PlacementDefault) {
+        placementPolicy = options->placement();
+    }
+    bool placementOutputChosen = false;
+    if (placementPolicy == PlacementUnderMouse && !isTransient() && isPlaceable()) {
+        if (LogicalOutput *output = workspace()->outputAt(Cursors::self()->mouse()->pos())) {
+            setOutput(output);
+            setMoveResizeOutput(output);
+            move(output->geometry().center());
+            placementOutputChosen = true;
+        }
+    }
+
     std::optional<XdgToplevelSessionData> sessionData;
     if (m_shellSurface->session()) {
         sessionData = XdgToplevelSessionData::parse(m_shellSurface->session()->read());
@@ -1455,6 +1478,12 @@ void XdgToplevelWindow::initialize()
     maximize(rules()->checkMaximize(initialMaximizeMode(sessionData), true));
     setFullScreen(rules()->checkFullScreen(initialFullScreenMode(sessionData), true));
     setOnActivities(rules()->checkActivity(initialActivities(sessionData), true));
+    if (placementOutputChosen) {
+        // A position rule or a restored session position above may have moved the
+        // window to another output. Seed the desktop from the output it ended up on;
+        // initialDesktops() below still prefers desktops saved in the session.
+        setDesktops({VirtualDesktopManager::self()->currentDesktop(moveResizeOutput())});
+    }
     setDesktops(rules()->checkDesktops(initialDesktops(sessionData), true));
     setDesktopFileName(rules()->checkDesktopFile(desktopFileName(), true).toUtf8());
     setMinimized(rules()->checkMinimize(initialMinimizeMode(sessionData), true));

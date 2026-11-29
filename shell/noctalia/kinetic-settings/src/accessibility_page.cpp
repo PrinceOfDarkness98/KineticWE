@@ -722,11 +722,18 @@ bool AccessibilityPage::applyAll() {
     return false;
   }
 
+  // Unload first, then load: the mutually exclusive magnifiers (zoom and
+  // magnifier) register the same global shortcut ids, so loading the new one
+  // while the old one is still loaded would clobber the handover. KWin's own
+  // effect reload does the same two-pass order for that reason.
+  for (const auto& [name, enabled] : enableChanges) {
+    if (!enabled) {
+      m_dbus.unloadEffect(name);
+    }
+  }
   for (const auto& [name, enabled] : enableChanges) {
     if (enabled) {
       m_dbus.loadEffect(name);
-    } else {
-      m_dbus.unloadEffect(name);
     }
   }
   // reconfigureEffect() reparses kineticwe.kwe and re-applies the effect's

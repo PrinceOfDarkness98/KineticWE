@@ -409,7 +409,19 @@ void TilingController::reconfigure()
         QStringList{QStringLiteral("0.333"), QStringLiteral("0.5"), QStringLiteral("0.667"), QStringLiteral("0.75"), QStringLiteral("1")}));
     m_emergePeek = tilingGroup.readEntry("EmergePeek", false);
     m_emergePeekHeight = std::clamp(tilingGroup.readEntry("EmergePeekHeight", 48), 0, 1000);
+    m_emergeParkSideways = tilingGroup.readEntry("EmergeParkSideways", true);
+    m_emergeSidePeek = tilingGroup.readEntry("EmergeSidePeek", true);
     m_emergeAppWidths = parseEmergeAppWidths(tilingGroup.readEntry("EmergeAppWidths", QStringList()));
+    m_emergeColumnPolicy = std::clamp(readEnumSetting(tilingGroup, QStringLiteral("EmergeColumnPolicy"),
+                                                      {QStringLiteral("Emerge"), QStringLiteral("Kweri")}, 1), 0, 1);
+    m_emergeScrollMode = std::clamp(readEnumSetting(tilingGroup, QStringLiteral("EmergeScrollMode"),
+                                                    {QStringLiteral("Lazy"), QStringLiteral("Centered"),
+                                                     QStringLiteral("Grouped"), QStringLiteral("OnOverflow")}, 0), 0, 3);
+    m_emergeDefaultColumnWidth = std::clamp(tilingGroup.readEntry("EmergeDefaultColumnWidth", 0.5), 0.05, 1.0);
+    m_emergeMaximizeSingleColumn = tilingGroup.readEntry("EmergeMaximizeSingleColumn", false);
+    m_emergeCenterGridWhenFits = tilingGroup.readEntry("EmergeCenterGridWhenFits", false);
+    m_emergeAlwaysCenterSingleColumn = tilingGroup.readEntry("EmergeAlwaysCenterSingleColumn", false);
+    m_emergeTabbedByDefault = tilingGroup.readEntry("EmergeTabbedByDefault", false);
     applyEmergeSettingsToEngines();
 
     const QString borderModeString = tilingGroup.readEntry("TilingBorderMode", QStringLiteral("None"));
@@ -615,6 +627,19 @@ void TilingController::configureEmergeEngine(EmergeLayoutEngine *engine)
     engine->setEmergeAxis(m_emergeAxis);
     engine->setEmergePeek(m_emergePeek);
     engine->setEmergePeekHeightPx(m_emergePeekHeight);
+    engine->setEmergeParkSideways(m_emergeParkSideways);
+    engine->setEmergeSidePeek(m_emergeSidePeek);
+    // The default width comes before the policy: a policy switch re-defaults
+    // untouched columns at whatever default is current.
+    engine->setEmergeDefaultColumnWidth(m_emergeDefaultColumnWidth);
+    engine->setEmergeColumnPolicy(m_emergeColumnPolicy);
+    engine->setEmergeScrollMode(m_emergeScrollMode);
+    engine->setEmergeMaximizeSingleColumn(m_emergeMaximizeSingleColumn);
+    engine->setEmergeCenterGridWhenFits(m_emergeCenterGridWhenFits);
+    engine->setEmergeAlwaysCenterSingleColumn(m_emergeAlwaysCenterSingleColumn);
+    engine->setEmergeTabbedByDefault(m_emergeTabbedByDefault);
+    // Rules last: the policy and default width above decide what a column
+    // falls back to when its rule is removed.
     engine->setEmergeWindowWidthRules(m_emergeAppWidths);
 }
 

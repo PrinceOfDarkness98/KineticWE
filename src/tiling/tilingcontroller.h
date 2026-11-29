@@ -372,6 +372,22 @@ private:
     QHash<QString, qreal> m_emergeAppWidths;
     bool m_emergePeek = false;
     int m_emergePeekHeight = 48;
+    // Park fully off-view columns beside the output (Kiri-like) instead of
+    // below every output; falls back per column when another monitor is in the
+    // way.
+    bool m_emergeParkSideways = true;
+    // Reveal the outer-gap/strut sliver of a sideways-parked column instead of
+    // hiding it fully; no effect when sideways parking is off.
+    bool m_emergeSidePeek = true;
+    // 0 = Emerge (balanced widths), 1 = Kweri (independent column widths).
+    int m_emergeColumnPolicy = 1;
+    // 0 Lazy, 1 Centered, 2 Grouped, 3 OnOverflow.
+    int m_emergeScrollMode = 0;
+    qreal m_emergeDefaultColumnWidth = 0.5;
+    bool m_emergeMaximizeSingleColumn = false;
+    bool m_emergeCenterGridWhenFits = false;
+    bool m_emergeAlwaysCenterSingleColumn = false;
+    bool m_emergeTabbedByDefault = false;
     QStringList m_enabledLayouts;
     BorderMode m_borderMode = BorderMode::None;
     qreal m_borderThickness = 2.0;

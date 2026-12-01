@@ -29,7 +29,7 @@
       Comment=A Kwin Window Environment
       Type=Application
       Exec=${config.programs.kineticwe.package}/bin/start-kineticwe
-      DesktopNames=KDE
+      DesktopNames=KineticWE
     '';
 
     # Optional: autostart from within an existing DE (rare).

@@ -31,11 +31,12 @@
     # session wrapper and login fails for a Wayland compositor.
     services.displayManager.sessionPackages = [ config.programs.kineticwe.package ];
 
-    # KDE portal backend for screenshots / screencast / file dialogs.
+    # KineticWE portal backend (kwe.portal, UseIn=KineticWE). The freedesktop
+    # frontend selects it via XDG_CURRENT_DESKTOP=KineticWE.
     xdg.portal = {
       enable = true;
-      extraPortals = [ pkgs.kdePackages.xdg-desktop-portal-kde ];
-      config.common.default = [ "kde" ];
+      extraPortals = [ pkgs.xdg-desktop-portal-kwe ];
+      config.KineticWE.default = [ "kwe" ];
     };
   };
 }

@@ -41,6 +41,8 @@
           or (throw "kineticwe flake does not support ${prev.stdenv.hostPlatform.system}");
         noctalia = self.packages.${prev.stdenv.hostPlatform.system}.noctalia
           or (throw "kineticwe flake does not support ${prev.stdenv.hostPlatform.system}");
+        xdg-desktop-portal-kwe = self.packages.${prev.stdenv.hostPlatform.system}.xdg-desktop-portal-kwe
+          or (throw "kineticwe flake does not support ${prev.stdenv.hostPlatform.system}");
       };
     }
     //     flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (

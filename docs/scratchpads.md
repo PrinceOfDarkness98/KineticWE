@@ -34,7 +34,10 @@ For each named pad two extra actions appear, also unbound:
 
 ## Named pads
 
-Named pads are configured in `~/.config/kineticwe.kwe`, one group per pad:
+Named pads are configured in `~/.config/kineticwe/kineticwe.kwe` (the
+compositor runs with `XDG_CONFIG_HOME=~/.config/kineticwe`), one group per pad.
+System-wide defaults can also live in `/etc/xdg/kineticwe.kwe`; the user file
+overrides them.
 
 ```ini
 [Scratchpad][Pad term]
@@ -52,9 +55,24 @@ MatchAppId=obsidian
 - An app matched by `MatchAppId` opens hidden in its pad; press the pad's
   toggle shortcut to see it.
 - Changes apply immediately when written via Kinetic Settings or
-  `kwriteconfig6 --notify`. After hand-editing the file, run
-  `qdbus6 org.kde.KWin /KWin reconfigure`. Removing a pad group restores
-  that pad's windows.
+  `kwriteconfig6 --notify` (repeat `--group` for nested groups):
+
+  ```sh
+  kwriteconfig6 --file ~/.config/kineticwe/kineticwe.kwe \
+      --group Scratchpad --group "Pad term" --key MatchAppId "kitty" --notify
+  ```
+
+  `--notify` only reaches the compositor if both use the same file, which the
+  absolute `--file` path above ensures. After hand-editing the file, or if a
+  change was not picked up, reload the configuration:
+
+  ```sh
+  qdbus6 org.kde.KWin /KWin reconfigure
+  # or, without qdbus6:
+  busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure
+  ```
+
+- Removing a pad group restores that pad's windows.
 - A window you restore from a pad is never auto-admitted again while it stays
   open.
 
@@ -70,6 +88,17 @@ qdbus6 org.kde.KWin /Scratchpad cycle default
 qdbus6 org.kde.KWin /Scratchpad removeActive
 qdbus6 org.kde.KWin /Scratchpad list
 qdbus6 org.kde.KWin /Scratchpad members default
+```
+
+Without `qdbus6`, use `busctl`:
+
+```sh
+busctl --user call org.kde.KWin /Scratchpad org.kde.KWin.Scratchpad toggle s default
+busctl --user call org.kde.KWin /Scratchpad org.kde.KWin.Scratchpad moveActiveToPad s term
+busctl --user call org.kde.KWin /Scratchpad org.kde.KWin.Scratchpad cycle s default
+busctl --user call org.kde.KWin /Scratchpad org.kde.KWin.Scratchpad removeActive
+busctl --user call org.kde.KWin /Scratchpad org.kde.KWin.Scratchpad list
+busctl --user call org.kde.KWin /Scratchpad org.kde.KWin.Scratchpad members s default
 ```
 
 `members` returns the window captions.

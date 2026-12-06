@@ -148,6 +148,12 @@ void ScratchpadDimEffect::reevaluate()
             it->setEasingCurve(QEasingCurve::InOutSine);
             repaintOutput(output);
         } else if (it->direction() != TimeLine::Forward) {
+            // TimeLine::setDirection() does not restart a finished timeline
+            // (Strict target redirect: done() stays true, advance() no-ops,
+            // value() stays pinned). Reset first, as diminactive does.
+            if (it->done()) {
+                it->reset();
+            }
             it->setDirection(TimeLine::Forward);
             repaintOutput(output);
         }
@@ -155,6 +161,10 @@ void ScratchpadDimEffect::reevaluate()
 
     for (auto it = m_outputs.begin(); it != m_outputs.end(); ++it) {
         if (!targets.contains(it.key()) && it->direction() != TimeLine::Backward) {
+            // Same finished-timeline restart issue as above.
+            if (it->done()) {
+                it->reset();
+            }
             it->setDirection(TimeLine::Backward);
             repaintOutput(it.key());
         }
@@ -202,7 +212,9 @@ void ScratchpadDimEffect::postPaintScreen()
         if (!it->done()) {
             repaintOutput(it.key());
         } else if (it->direction() == TimeLine::Backward) {
-            // Faded back to 0: drop state so isActive() turns false.
+            // done() && Backward now really means faded back to 0. Repaint
+            // once so removing the entry can never leave stale dimmed pixels.
+            repaintOutput(it.key());
             m_outputs.erase(it);
         }
     }

@@ -71,6 +71,16 @@ void ScratchpadController::reconfigure()
     config->reparseConfiguration();
     const KConfigGroup root(config, s_configGroup);
 
+    // [Scratchpad] keys are read in three places; keep the defaults in sync:
+    //   - ScratchpadController (here): Enabled=true
+    //   - scratchpaddim effect: Enabled=true, DimEnabled=true, DimStrength=30
+    //   - kinetic-settings scratchpad_page.cpp (settings UI)
+    const bool wasEnabled = m_enabled;
+    m_enabled = root.readEntry("Enabled", true);
+    if (wasEnabled && !m_enabled) {
+        disableAll();
+    }
+
     QHash<QString, QStringList> matches;
     const QStringList groups = root.groupList();
     for (const QString &groupName : groups) {
@@ -114,7 +124,48 @@ void ScratchpadController::reconfigure()
             addPadShortcuts(it.key());
         }
     }
-    m_padMatches = matches;
+    // While disabled the set of named pads and their shortcuts is still kept
+    // in sync (so the keybinds page stays accurate), but nothing is matched.
+    if (m_enabled) {
+        m_padMatches = matches;
+    } else {
+        m_padMatches.clear();
+    }
+}
+
+void ScratchpadController::disableAll()
+{
+    // Restore every pad window normally (no activation), the same path
+    // removed pads use. Pads and their named-pad shortcuts are kept.
+    const QStringList names = m_pads.keys();
+    for (const QString &name : names) {
+        const QList<Window *> windows = members(name);
+        for (Window *window : windows) {
+            release(window, false);
+        }
+    }
+    // Adopted transients are released with their parent; drop any leftovers.
+    const QList<Window *> leftovers = m_entries.keys();
+    for (Window *window : leftovers) {
+        release(window, false);
+    }
+    for (Pad &pad : m_pads) {
+        pad.members.clear();
+        pad.visible = false;
+        pad.lastFocused = nullptr;
+        pad.previousFocus = nullptr;
+        pad.output = nullptr;
+    }
+    m_padMatches.clear();
+    const QList<Window *> watched = m_watched.keys();
+    for (Window *window : watched) {
+        stopWatching(window);
+    }
+}
+
+bool ScratchpadController::isEnabled() const
+{
+    return m_enabled;
 }
 
 void ScratchpadController::addPadShortcuts(const QString &name)
@@ -178,9 +229,10 @@ QString ScratchpadController::matchingPad(const Window *window) const
     return QString();
 }
 
+// Returns true (stop watching) when disabled; watches are not restarted.
 bool ScratchpadController::tryAutoAdmit(Window *window)
 {
-    if (!window || window->isDeleted() || m_handled.contains(window) || m_entries.contains(window)) {
+    if (!m_enabled || !window || window->isDeleted() || m_handled.contains(window) || m_entries.contains(window)) {
         return true;
     }
     if (window->transientFor() || !isAdmissible(window)) {
@@ -269,12 +321,15 @@ QList<Window *> ScratchpadController::adoptedTransients(const Window *parent) co
 
 void ScratchpadController::moveActiveToPad(const QString &pad)
 {
+    if (!m_enabled) {
+        return;
+    }
     moveToPad(m_workspace->activeWindow(), pad);
 }
 
 void ScratchpadController::moveToPad(Window *window, const QString &padName)
 {
-    if (!m_pads.contains(padName) || !isAdmissible(window)) {
+    if (!m_enabled || !m_pads.contains(padName) || !isAdmissible(window)) {
         return;
     }
     // Once in a pad, never auto-admitted again (so a restore sticks).
@@ -397,6 +452,9 @@ void ScratchpadController::adoptTransients(Window *window, const QString &pad, i
 
 void ScratchpadController::removeActive()
 {
+    if (!m_enabled) {
+        return;
+    }
     Window *active = m_workspace->activeWindow();
     if (active && m_entries.contains(active)) {
         removeFromPad(active);
@@ -670,7 +728,7 @@ void ScratchpadController::hide(Pad &pad)
 void ScratchpadController::toggle(const QString &padName)
 {
     auto it = m_pads.find(padName);
-    if (it == m_pads.end()) {
+    if (!m_enabled || it == m_pads.end()) {
         return;
     }
     // A pad shown on another output/desktop is brought here instead of being
@@ -686,7 +744,7 @@ void ScratchpadController::toggle(const QString &padName)
 void ScratchpadController::cycle(const QString &padName)
 {
     auto it = m_pads.find(padName);
-    if (it == m_pads.end()) {
+    if (!m_enabled || it == m_pads.end()) {
         return;
     }
     Pad &pad = it.value();
@@ -723,7 +781,7 @@ void ScratchpadController::cycle(const QString &padName)
 
 bool ScratchpadController::handleActivation(Window *window, bool force)
 {
-    if (m_internalActivation || !window) {
+    if (!m_enabled || m_internalActivation || !window) {
         return false;
     }
     auto it = m_entries.constFind(window);
@@ -757,7 +815,7 @@ bool ScratchpadController::handleActivation(Window *window, bool force)
 
 void ScratchpadController::onWindowAdded(Window *window)
 {
-    if (!window || m_entries.contains(window) || !isAdmissible(window)) {
+    if (!m_enabled || !window || m_entries.contains(window) || !isAdmissible(window)) {
         return;
     }
     Window *parent = window->transientFor();

@@ -110,6 +110,12 @@ public:
      */
     void reconfigure();
 
+    /**
+     * [Scratchpad] Enabled. While disabled every action is a no-op, pads are
+     * empty and no window is auto-admitted.
+     */
+    bool isEnabled() const;
+
 private:
     struct Pad
     {
@@ -170,6 +176,9 @@ private:
     // Returns true when the window no longer needs watching.
     bool tryAutoAdmit(Window *window);
     void stopWatching(Window *window);
+    // Enabled -> disabled: releases every pad window and stops all watches,
+    // keeping the pads and their shortcuts.
+    void disableAll();
     void addPadShortcuts(const QString &name);
     void removePadShortcuts(const QString &name);
 
@@ -177,6 +186,7 @@ private:
     QHash<QString, Pad> m_pads;
     QHash<Window *, Entry> m_entries;
     bool m_internalActivation = false;
+    bool m_enabled = true;
 
     ScratchpadDBusInterface *m_dbusInterface = nullptr;
     KSharedConfigPtr m_config;

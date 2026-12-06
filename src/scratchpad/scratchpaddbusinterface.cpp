@@ -25,28 +25,28 @@ ScratchpadDBusInterface::ScratchpadDBusInterface(ScratchpadController *controlle
 
 void ScratchpadDBusInterface::toggle(const QString &name)
 {
-    if (m_controller) {
+    if (m_controller && m_controller->isEnabled()) {
         m_controller->toggle(padName(name));
     }
 }
 
 void ScratchpadDBusInterface::moveActiveToPad(const QString &name)
 {
-    if (m_controller) {
+    if (m_controller && m_controller->isEnabled()) {
         m_controller->moveActiveToPad(padName(name));
     }
 }
 
 void ScratchpadDBusInterface::removeActive()
 {
-    if (m_controller) {
+    if (m_controller && m_controller->isEnabled()) {
         m_controller->removeActive();
     }
 }
 
 void ScratchpadDBusInterface::cycle(const QString &name)
 {
-    if (m_controller) {
+    if (m_controller && m_controller->isEnabled()) {
         m_controller->cycle(padName(name));
     }
 }
@@ -64,7 +64,7 @@ QStringList ScratchpadDBusInterface::list() const
 QStringList ScratchpadDBusInterface::members(const QString &name) const
 {
     QStringList captions;
-    if (!m_controller) {
+    if (!m_controller || !m_controller->isEnabled()) {
         return captions;
     }
     const QList<Window *> windows = m_controller->members(padName(name));

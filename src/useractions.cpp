@@ -1101,7 +1101,7 @@ void Workspace::initShortcuts()
             m_tilingController->toggleFloating();
         }
     }, true);
-    initShortcut("Tiling Promote To Master", i18n("Tiling Promote To Master"), Qt::META | Qt::CTRL | Qt::Key_Space, [this]() {
+    initShortcut("Tiling Promote To Master", i18n("Tiling Promote To Master"), Qt::META | Qt::SHIFT | Qt::Key_Space, [this]() {
         if (m_tilingController) {
             m_tilingController->promoteToMaster();
         }
@@ -1177,22 +1177,22 @@ void Workspace::initShortcuts()
 
     // Scratchpad shortcuts (default pad). Named pads register their own
     // actions from ScratchpadController::reconfigure().
-    initShortcut("Window to Scratchpad", i18n("Move Window to Scratchpad"), Qt::META | Qt::SHIFT | Qt::Key_Space, [this]() {
+    initShortcut("Window to Scratchpad", i18n("Move Window to Scratchpad"), QKeySequence(), [this]() {
         if (m_scratchpadController) {
             m_scratchpadController->moveActiveToPad(QStringLiteral("default"));
         }
     }, false);
-    initShortcut("Scratchpad Toggle", i18n("Toggle Scratchpad"), Qt::META | Qt::Key_Tab, [this]() {
+    initShortcut("Scratchpad Toggle", i18n("Toggle Scratchpad"), QKeySequence(), [this]() {
         if (m_scratchpadController) {
             m_scratchpadController->toggle(QStringLiteral("default"));
         }
     }, false);
-    initShortcut("Scratchpad Cycle Windows", i18n("Cycle Scratchpad Windows"), Qt::META | Qt::CTRL | Qt::Key_Tab, [this]() {
+    initShortcut("Scratchpad Cycle Windows", i18n("Cycle Scratchpad Windows"), QKeySequence(), [this]() {
         if (m_scratchpadController) {
             m_scratchpadController->cycle(QStringLiteral("default"));
         }
     }, false);
-    initShortcut("Scratchpad Restore Window", i18n("Restore Window from Scratchpad"), Qt::META | Qt::CTRL | Qt::SHIFT | Qt::Key_Space, [this]() {
+    initShortcut("Scratchpad Restore Window", i18n("Restore Window from Scratchpad"), QKeySequence(), [this]() {
         if (m_scratchpadController) {
             m_scratchpadController->removeActive();
         }

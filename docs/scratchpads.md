@@ -8,19 +8,28 @@ that output's current virtual desktop.
 There is always a pad called `default`. You can configure more named pads,
 and have applications go into a pad automatically when they open.
 
-## Default shortcuts
+## Shortcuts
 
-| Action | Default |
+All scratchpad actions are unbound by default. Bind them in
+Kinetic Settings → Keybinds (component `kineticwe`). The four actions below
+act on the `default` pad.
+
+### Suggested bindings
+
+| Action | Suggested key |
 |---|---|
 | Move Window to Scratchpad | `Meta+Shift+Space` |
 | Toggle Scratchpad | `Meta+Tab` |
 | Cycle Scratchpad Windows | `Meta+Ctrl+Tab` |
 | Restore Window from Scratchpad | `Meta+Ctrl+Shift+Space` |
 
-All of them act on the `default` pad and can be changed in Kinetic Settings
-(component `kineticwe`).
+- `Meta+Shift+Space` is the default for "Tiling Promote To Master"; rebind
+  that first (e.g. to `Meta+Ctrl+Space`).
+- The Task Switcher settings page lists `Meta+Tab` as a default for
+  "Walk Through Windows", so resetting that page to defaults can take the key
+  from Toggle Scratchpad.
 
-For each named pad two extra actions appear, with no default key:
+For each named pad two extra actions appear, also unbound:
 "Toggle Scratchpad: <name>" and "Move Window to Scratchpad: <name>".
 
 ## Named pads
@@ -122,6 +131,3 @@ busctl --user call org.kde.KWin /Scratchpad org.kde.KWin.Scratchpad members s de
   so there is nothing to restore.
 - Restored tiled windows go to the end of the layout order, not their old
   position.
-- The Task Switcher settings page still lists `Meta+Tab` as a default for
-  "Walk Through Windows", so resetting that page to defaults can take the key
-  from Toggle Scratchpad.

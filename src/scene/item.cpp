@@ -448,7 +448,8 @@ static LogicalOutput *confinedOutput(const Item *item)
 {
     for (; item; item = item->parentItem()) {
         if (const auto windowItem = qobject_cast<const WindowItem *>(item)) {
-            return windowItem->window()->tiledOutput();
+            const Window *window = windowItem->window();
+            return window ? window->tiledOutput() : nullptr;
         }
     }
     return nullptr;

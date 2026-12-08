@@ -881,6 +881,10 @@ public:
      * Returns @c true if the window can accept input at the specified position @a point.
      */
     virtual bool hitTest(const QPointF &point) const;
+    /**
+     * Returns @c true if @a point lies outside the output this window is confined to.
+     */
+    bool isOutsideTiledOutput(const QPointF &point) const;
 
     /**
      * The window has a popup grab. This means that when it got mapped the

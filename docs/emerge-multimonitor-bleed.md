@@ -195,6 +195,27 @@ scale, so call sites meaning "the layout's output" should prefer `tiledOutput()`
 and code iterating the stacking order instead of painting a view (thumbnails,
 screenshots, screencasts) may omit a foreign-output window.
 
+Follow-ups, after the initial fix:
+
+1. **Xwayland input** — `X11Window::hitTest()` overrides `Window::hitTest()`;
+   both now start with the shared `Window::isOutsideTiledOutput()` guard.
+2. **Captures** — the paint skip applies only to a view that renders exactly one
+   whole output (`SceneView::confinementOutput()`: the view's logical output, if
+   its viewport matches that output's geometry within a pixel). Region and
+   whole-desktop screenshots and screencasts render confined windows normally;
+   per-output captures still match their output.
+3. **Repaint filtering** — `Item` repaint scheduling skips views whose
+   confinement output differs from the owning window's `tiledOutput()`, so
+   neighbouring outputs no longer render empty frames for that damage.
+   `setTiledOutput()` damages the window before and after the change, so the
+   output it leaves is still repainted.
+4. **Fullscreen** — without an explicitly requested output, a confined Wayland
+   or X11 window fullscreens on its `tiledOutput()` rather than the output under
+   its frame centre.
+
+`Tile::remove()` and tile teardown also clear `tiledOutput` only when it still
+names the tile's own output.
+
 ## 5. Test impact
 
 `autotests/integration/tiling_emerge_test.cpp` at `a14c40805f`:

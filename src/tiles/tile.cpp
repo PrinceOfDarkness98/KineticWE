@@ -49,7 +49,9 @@ Tile::~Tile()
     if (m_tiling->tearingDown()) {
         if (m_allowOffscreen) {
             for (Window *window : std::as_const(m_windows)) {
-                window->setTiledOutput(nullptr);
+                if (window->tiledOutput() == m_tiling->output()) {
+                    window->setTiledOutput(nullptr);
+                }
             }
         }
         return;
@@ -552,7 +554,8 @@ bool Tile::remove(Window *window)
     if (!m_windows.removeOne(window)) {
         return false;
     }
-    if (m_allowOffscreen) {
+    // The window may already be tiled on another output; keep that confinement.
+    if (m_allowOffscreen && window->tiledOutput() == m_tiling->output()) {
         window->setTiledOutput(nullptr);
     }
 

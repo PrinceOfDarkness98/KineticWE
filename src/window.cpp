@@ -343,9 +343,14 @@ QMatrix4x4 Window::inputTransformation() const
     return m;
 }
 
+bool Window::isOutsideTiledOutput(const QPointF &point) const
+{
+    return m_tiledOutput && !m_tiledOutput->geometryF().contains(point);
+}
+
 bool Window::hitTest(const QPointF &point) const
 {
-    if (m_tiledOutput && !m_tiledOutput->geometryF().contains(point)) {
+    if (isOutsideTiledOutput(point)) {
         return false;
     }
     if (isDecorated()) {
@@ -3852,9 +3857,13 @@ void Window::setTiledOutput(LogicalOutput *output)
     if (m_tiledOutput == output) {
         return;
     }
+    // Damage the window before and after the change: repaints are filtered by
+    // the confining output, so the output it leaves and the one it enters each
+    // need their own repaint.
+    if (m_windowItem) {
+        m_windowItem->scheduleSceneRepaint(m_windowItem->boundingRect());
+    }
     m_tiledOutput = output;
-    // Damage the window on every view, so the outputs it leaves and enters
-    // both get repainted.
     if (m_windowItem) {
         m_windowItem->scheduleSceneRepaint(m_windowItem->boundingRect());
     }

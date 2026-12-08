@@ -881,6 +881,10 @@ public:
      * Returns @c true if the window can accept input at the specified position @a point.
      */
     virtual bool hitTest(const QPointF &point) const;
+    /**
+     * Returns @c true if @a point lies outside the output this window is confined to.
+     */
+    bool isOutsideTiledOutput(const QPointF &point) const;
 
     /**
      * The window has a popup grab. This means that when it got mapped the
@@ -1142,6 +1146,13 @@ public:
     void requestTile(Tile *tile);
     void forgetTile(Tile *tile);
     void setTileCompatibility(Tile *tile);
+
+    /**
+     * The output a scrolling-layout tile confines this window to, or null.
+     * When set, the window is neither painted nor hit-tested outside it.
+     */
+    LogicalOutput *tiledOutput() const;
+    void setTiledOutput(LogicalOutput *output);
 
     TilingState &tilingState();
     const TilingState &tilingState() const;
@@ -1870,6 +1881,7 @@ protected:
     bool m_delayedRaise = false;
     QPointer<Tile> m_requestedTile;
     QPointer<Tile> m_tile;
+    QPointer<LogicalOutput> m_tiledOutput;
     TilingState m_tilingState;
 
     // electric border/quick tiling

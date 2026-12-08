@@ -237,6 +237,10 @@ TilingController::TilingController(Workspace *workspace)
         // The active output's strip is what the D-Bus bridge reports, so a
         // focus move between monitors republishes its viewport.
         connect(m_workspace, &Workspace::activeOutputChanged, this, &TilingController::publishEmergeViewport);
+        // Parked and straddling Emerge positions depend on where every output
+        // sits, so recompute them once per output reconfiguration. Removed
+        // outputs' tile managers are gone by the time this is emitted.
+        connect(m_workspace, &Workspace::outputsChanged, this, &TilingController::reflowEmergeEngines);
     }
 
     // Hold long-lived KSharedConfig handles for the two config files we
@@ -409,7 +413,19 @@ void TilingController::reconfigure()
         QStringList{QStringLiteral("0.333"), QStringLiteral("0.5"), QStringLiteral("0.667"), QStringLiteral("0.75"), QStringLiteral("1")}));
     m_emergePeek = tilingGroup.readEntry("EmergePeek", false);
     m_emergePeekHeight = std::clamp(tilingGroup.readEntry("EmergePeekHeight", 48), 0, 1000);
+    m_emergeParkSideways = tilingGroup.readEntry("EmergeParkSideways", true);
+    m_emergeSidePeek = tilingGroup.readEntry("EmergeSidePeek", true);
     m_emergeAppWidths = parseEmergeAppWidths(tilingGroup.readEntry("EmergeAppWidths", QStringList()));
+    m_emergeColumnPolicy = std::clamp(readEnumSetting(tilingGroup, QStringLiteral("EmergeColumnPolicy"),
+                                                      {QStringLiteral("Emerge"), QStringLiteral("Kweri")}, 1), 0, 1);
+    m_emergeScrollMode = std::clamp(readEnumSetting(tilingGroup, QStringLiteral("EmergeScrollMode"),
+                                                    {QStringLiteral("Lazy"), QStringLiteral("Centered"),
+                                                     QStringLiteral("Grouped"), QStringLiteral("OnOverflow")}, 0), 0, 3);
+    m_emergeDefaultColumnWidth = std::clamp(tilingGroup.readEntry("EmergeDefaultColumnWidth", 0.5), 0.05, 1.0);
+    m_emergeMaximizeSingleColumn = tilingGroup.readEntry("EmergeMaximizeSingleColumn", false);
+    m_emergeCenterGridWhenFits = tilingGroup.readEntry("EmergeCenterGridWhenFits", false);
+    m_emergeAlwaysCenterSingleColumn = tilingGroup.readEntry("EmergeAlwaysCenterSingleColumn", false);
+    m_emergeTabbedByDefault = tilingGroup.readEntry("EmergeTabbedByDefault", false);
     applyEmergeSettingsToEngines();
 
     const QString borderModeString = tilingGroup.readEntry("TilingBorderMode", QStringLiteral("None"));
@@ -605,6 +621,24 @@ void TilingController::applyEmergeSettingsToEngines()
     }
 }
 
+void TilingController::reflowEmergeEngines()
+{
+    if (!m_workspace) {
+        return;
+    }
+    for (LogicalOutput *output : m_workspace->outputs()) {
+        TileManager *manager = m_workspace->tileManager(output);
+        if (!manager) {
+            continue;
+        }
+        for (VirtualDesktop *desktop : VirtualDesktopManager::self()->desktops()) {
+            if (auto *sc = qobject_cast<EmergeLayoutEngine *>(manager->layoutEngine(desktop))) {
+                sc->reflow();
+            }
+        }
+    }
+}
+
 void TilingController::configureEmergeEngine(EmergeLayoutEngine *engine)
 {
     if (!engine) {
@@ -615,6 +649,19 @@ void TilingController::configureEmergeEngine(EmergeLayoutEngine *engine)
     engine->setEmergeAxis(m_emergeAxis);
     engine->setEmergePeek(m_emergePeek);
     engine->setEmergePeekHeightPx(m_emergePeekHeight);
+    engine->setEmergeParkSideways(m_emergeParkSideways);
+    engine->setEmergeSidePeek(m_emergeSidePeek);
+    // The default width comes before the policy: a policy switch re-defaults
+    // untouched columns at whatever default is current.
+    engine->setEmergeDefaultColumnWidth(m_emergeDefaultColumnWidth);
+    engine->setEmergeColumnPolicy(m_emergeColumnPolicy);
+    engine->setEmergeScrollMode(m_emergeScrollMode);
+    engine->setEmergeMaximizeSingleColumn(m_emergeMaximizeSingleColumn);
+    engine->setEmergeCenterGridWhenFits(m_emergeCenterGridWhenFits);
+    engine->setEmergeAlwaysCenterSingleColumn(m_emergeAlwaysCenterSingleColumn);
+    engine->setEmergeTabbedByDefault(m_emergeTabbedByDefault);
+    // Rules last: the policy and default width above decide what a column
+    // falls back to when its rule is removed.
     engine->setEmergeWindowWidthRules(m_emergeAppWidths);
 }
 
@@ -2375,6 +2422,16 @@ void TilingController::switchPresetColumnWidth()
         return;
     }
     engine->switchPresetColumnWidth();
+    updateBorders();
+}
+
+void TilingController::centerColumn()
+{
+    LayoutEngine *engine = activeLayoutEngine();
+    if (!engine) {
+        return;
+    }
+    engine->centerColumn();
     updateBorders();
 }
 

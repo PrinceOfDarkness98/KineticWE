@@ -124,6 +124,12 @@ public:
     void switchPresetColumnWidth();
 
     /**
+     * Emerge layout: scroll the strip so the active column is centred, within
+     * the scroll mode's limits. No-op for layouts without an Emerge strip.
+     */
+    void centerColumn();
+
+    /**
      * Per-tile resize actions. Routes to the active window's layout engine
      * and asks it to grow (@p grow == true) or shrink the active leaf along
      * the given @p axis. The delta is m_resizeStep (configurable via kwinrc).
@@ -285,6 +291,8 @@ private:
     void applyMaxColumnsToEngines();
     /** Push the Emerge strip settings to every live Emerge engine. */
     void applyEmergeSettingsToEngines();
+    /** Reflow every live Emerge engine, e.g. after the output layout changed. */
+    void reflowEmergeEngines();
     /** Apply the cached Emerge settings to one engine. */
     void configureEmergeEngine(EmergeLayoutEngine *engine);
     void addWindowToLayout(Window *window, LogicalOutput *output, VirtualDesktop *desktop);
@@ -382,6 +390,22 @@ private:
     QHash<QString, qreal> m_emergeAppWidths;
     bool m_emergePeek = false;
     int m_emergePeekHeight = 48;
+    // Park fully off-view columns beside the output (Kiri-like) instead of
+    // below every output; falls back per column when another monitor is in the
+    // way.
+    bool m_emergeParkSideways = true;
+    // Reveal the outer-gap/strut sliver of a sideways-parked column instead of
+    // hiding it fully; no effect when sideways parking is off.
+    bool m_emergeSidePeek = true;
+    // 0 = Emerge (balanced widths), 1 = Kweri (independent column widths).
+    int m_emergeColumnPolicy = 1;
+    // 0 Lazy, 1 Centered, 2 Grouped, 3 OnOverflow.
+    int m_emergeScrollMode = 0;
+    qreal m_emergeDefaultColumnWidth = 0.5;
+    bool m_emergeMaximizeSingleColumn = false;
+    bool m_emergeCenterGridWhenFits = false;
+    bool m_emergeAlwaysCenterSingleColumn = false;
+    bool m_emergeTabbedByDefault = false;
     QStringList m_enabledLayouts;
     BorderMode m_borderMode = BorderMode::None;
     qreal m_borderThickness = 2.0;

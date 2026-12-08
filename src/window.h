@@ -1825,6 +1825,8 @@ protected:
 
     int m_refCount = 1;
     QUuid m_internalId;
+    // Must outlive m_windowItem: item teardown reaches tiledOutput() via confinedOutput().
+    QPointer<LogicalOutput> m_tiledOutput;
     std::unique_ptr<WindowItem> m_windowItem;
     std::unique_ptr<Shadow> m_shadow;
     QString resource_name;
@@ -1873,7 +1875,6 @@ protected:
     bool m_delayedRaise = false;
     QPointer<Tile> m_requestedTile;
     QPointer<Tile> m_tile;
-    QPointer<LogicalOutput> m_tiledOutput;
     TilingState m_tilingState;
 
     // electric border/quick tiling

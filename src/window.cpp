@@ -345,6 +345,9 @@ QMatrix4x4 Window::inputTransformation() const
 
 bool Window::hitTest(const QPointF &point) const
 {
+    if (m_tiledOutput && !m_tiledOutput->geometryF().contains(point)) {
+        return false;
+    }
     if (isDecorated()) {
         if (m_decoration.inputRegion.contains(mapToFrame(point))) {
             return true;
@@ -3837,6 +3840,24 @@ Tile *Window::tile() const
 Tile *Window::requestedTile() const
 {
     return m_requestedTile;
+}
+
+LogicalOutput *Window::tiledOutput() const
+{
+    return m_tiledOutput;
+}
+
+void Window::setTiledOutput(LogicalOutput *output)
+{
+    if (m_tiledOutput == output) {
+        return;
+    }
+    m_tiledOutput = output;
+    // Damage the window on every view, so the outputs it leaves and enters
+    // both get repainted.
+    if (m_windowItem) {
+        m_windowItem->scheduleSceneRepaint(m_windowItem->boundingRect());
+    }
 }
 
 void Window::requestTile(Tile *tile)

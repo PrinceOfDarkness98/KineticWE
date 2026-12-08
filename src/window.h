@@ -1137,6 +1137,13 @@ public:
     void forgetTile(Tile *tile);
     void setTileCompatibility(Tile *tile);
 
+    /**
+     * The output a scrolling-layout tile confines this window to, or null.
+     * When set, the window is neither painted nor hit-tested outside it.
+     */
+    LogicalOutput *tiledOutput() const;
+    void setTiledOutput(LogicalOutput *output);
+
     TilingState &tilingState();
     const TilingState &tilingState() const;
 
@@ -1862,6 +1869,7 @@ protected:
     bool m_delayedRaise = false;
     QPointer<Tile> m_requestedTile;
     QPointer<Tile> m_tile;
+    QPointer<LogicalOutput> m_tiledOutput;
     TilingState m_tilingState;
 
     // electric border/quick tiling

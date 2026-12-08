@@ -2377,6 +2377,16 @@ void TilingController::switchPresetColumnWidth()
     updateBorders();
 }
 
+void TilingController::centerColumn()
+{
+    LayoutEngine *engine = activeLayoutEngine();
+    if (!engine) {
+        return;
+    }
+    engine->centerColumn();
+    updateBorders();
+}
+
 void TilingController::setLayout(LayoutEngine::LayoutKind kind)
 {
     if (!m_workspace) {

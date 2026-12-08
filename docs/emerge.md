@@ -454,6 +454,9 @@ them here:
 - `moveColumnLeft/Right` — reorder the active column with its neighbor; re-anchor.
 - `switchPresetColumnWidth` — cycle the active column's width to the next preset
   (niri `toggle_width` semantics: step strictly wider/taller, wrap at the ends).
+- `centerColumn` — scroll the strip so the active column is centred, clamped by
+  `clampViewOffset()` (edge modes keep the first/last column pinned to the edge).
+  Widths and focus are unchanged.
 - `adjustTileSize(window, weightDelta, axis)` — per-tile resize: delta on the cross
   (stack) weight for a Normal column, or the owned height for a Tabbed column; delta
   on the main axis adjusts the column width toward a neighbor. Port the
@@ -1177,6 +1180,8 @@ Offsets are in relative main-axis units; the view clamp differs by mode family.
 - **Preset-width shortcut**: `TilingController::switchPresetColumnWidth()` plus the
   KGlobalAccel action `Tiling Emerge: Switch Column Width Preset` (no default
   binding).
+- **Center-column shortcut**: `TilingController::centerColumn()` plus the
+  KGlobalAccel action `Tiling Emerge: Center Column` (default `Meta+H`).
 - **Kinetic Settings**: `Emerge` added to the layout lists; a new **Emerge**
   section on the tiling page exposes strip direction, centering, preset widths /
   heights, respect-minimum-size and center-short-columns. The compositor now reads

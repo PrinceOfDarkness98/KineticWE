@@ -2046,6 +2046,21 @@ void EmergeLayoutEngine::switchPresetColumnWidth()
     reflow();
 }
 
+void EmergeLayoutEngine::centerColumn()
+{
+    if (m_activeColumnIdx < 0 || m_activeColumnIdx >= m_columns.size()) {
+        return;
+    }
+    // Scroll the whole strip so the active column sits in the middle. The
+    // clamp keeps the scroll mode's limits, so edge modes still pin the first
+    // and last columns to the viewport edge.
+    m_viewAnchor = columnStripPos(m_activeColumnIdx) - clampViewOffset(centeredOffsetFor(m_activeColumnIdx));
+    // An explicit view change drops any pending return target, like
+    // setActiveColumn().
+    m_returnTo = {};
+    reflow();
+}
+
 void EmergeLayoutEngine::adjustColumnRatio(qreal delta)
 {
     if (m_activeColumnIdx < 0 || m_activeColumnIdx >= m_columns.size() || qFuzzyIsNull(delta)) {
